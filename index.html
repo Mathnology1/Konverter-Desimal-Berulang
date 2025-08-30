@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konverter Desimal Berulang ke Pecahan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .step-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .result-box {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🔢 Konverter Desimal Berulang</h1>
+            <p class="text-gray-600 text-lg">Ubah desimal berulang menjadi pecahan dengan metode aljabar</p>
+        </div>
+
+        <!-- Input Section -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mb-6">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-4">📝 Masukkan Desimal Berulang</h2>
+            
+            <div class="grid md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Bagian Tidak Berulang</label>
+                    <input type="text" id="nonRepeating" placeholder="0.25" 
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg input-focus transition-all duration-200">
+                    <p class="text-xs text-gray-500 mt-1">Contoh: 0.25 (bagian sebelum pengulangan)</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Bagian Berulang</label>
+                    <input type="text" id="repeating" placeholder="142857" 
+                           class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg input-focus transition-all duration-200">
+                    <p class="text-xs text-gray-500 mt-1">Contoh: 142857 (angka yang berulang)</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-4">
+                <button onclick="setExample('0.333...', '0.', '3')" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">0.333...</button>
+                <button onclick="setExample('0.142857142857...', '0.', '142857')" class="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 transition-colors">0.142857...</button>
+                <button onclick="setExample('0.25333...', '0.25', '3')" class="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors">0.25333...</button>
+                <button onclick="setExample('1.818181...', '1.', '81')" class="px-4 py-2 bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200 transition-colors">1.818181...</button>
+            </div>
+
+            <button onclick="convertToFraction()" 
+                    class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-blue-700 hover:to-purple-700 transform hover:scale-105 transition-all duration-200">
+                🔄 Konversi ke Pecahan
+            </button>
+        </div>
+
+        <!-- Steps Section -->
+        <div id="stepsSection" class="hidden">
+            <div class="step-box rounded-2xl shadow-xl p-6 mb-6 text-white">
+                <h2 class="text-2xl font-semibold mb-4">📚 Langkah-langkah Penyelesaian</h2>
+                <div id="steps" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- Result Section -->
+        <div id="resultSection" class="hidden">
+            <div class="result-box rounded-2xl shadow-xl p-6 text-white">
+                <h2 class="text-2xl font-semibold mb-4">🎯 Hasil Akhir</h2>
+                <div id="finalResult" class="text-center"></div>
+            </div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="bg-white rounded-2xl shadow-xl p-6 mt-6">
+            <h3 class="text-xl font-semibold text-gray-800 mb-3">💡 Cara Kerja Metode Aljabar</h3>
+            <div class="text-gray-600 space-y-2">
+                <p><strong>1.</strong> Misalkan desimal berulang = x</p>
+                <p><strong>2.</strong> Kalikan x dengan 10^n (n = jumlah digit berulang)</p>
+                <p><strong>3.</strong> Kurangkan persamaan awal dari hasil perkalian</p>
+                <p><strong>4.</strong> Selesaikan untuk mendapatkan x dalam bentuk pecahan</p>
+                <p><strong>5.</strong> Sederhanakan pecahan dengan mencari FPB</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function setExample(display, nonRep, rep) {
+            document.getElementById('nonRepeating').value = nonRep;
+            document.getElementById('repeating').value = rep;
+        }
+
+        function gcd(a, b) {
+            while (b !== 0) {
+                let temp = b;
+                b = a % b;
+                a = temp;
+            }
+            return a;
+        }
+
+        function convertToFraction() {
+            const nonRepeatingInput = document.getElementById('nonRepeating').value.trim();
+            const repeatingInput = document.getElementById('repeating').value.trim();
+
+            if (!nonRepeatingInput || !repeatingInput) {
+                alert('Mohon isi kedua bagian desimal!');
+                return;
+            }
+
+            // Parse input
+            let nonRepeatingPart = nonRepeatingInput;
+            if (nonRepeatingPart.startsWith('0.')) {
+                nonRepeatingPart = nonRepeatingPart.substring(2);
+            } else if (nonRepeatingPart.includes('.')) {
+                nonRepeatingPart = nonRepeatingPart.split('.')[1] || '';
+            }
+
+            const repeatingPart = repeatingInput;
+            const originalDecimal = nonRepeatingInput + repeatingPart + repeatingPart + '...';
+
+            // Calculate
+            const m = nonRepeatingPart.length; // digits after decimal before repeating
+            const n = repeatingPart.length; // length of repeating part
+
+            // Create the algebraic solution
+            const steps = [];
+            
+            steps.push(`<div class="bg-white bg-opacity-20 rounded-lg p-4">
+                <strong>Langkah 1:</strong> Misalkan x = ${originalDecimal}
+            </div>`);
+
+            const multiplier1 = Math.pow(10, m + n);
+            const multiplier2 = Math.pow(10, m);
+            
+            steps.push(`<div class="bg-white bg-opacity-20 rounded-lg p-4">
+                <strong>Langkah 2:</strong> Kalikan kedua ruas dengan 10^${m + n} = ${multiplier1}<br>
+                ${multiplier1}x = ${multiplier1 * parseFloat(nonRepeatingInput + '.' + repeatingPart)}${repeatingPart}${repeatingPart}...
+            </div>`);
+
+            if (m > 0) {
+                steps.push(`<div class="bg-white bg-opacity-20 rounded-lg p-4">
+                    <strong>Langkah 3:</strong> Kalikan persamaan awal dengan 10^${m} = ${multiplier2}<br>
+                    ${multiplier2}x = ${multiplier2 * parseFloat(nonRepeatingInput + '.' + repeatingPart)}${repeatingPart}${repeatingPart}...
+                </div>`);
+            }
+
+            const val1 = Math.round(multiplier1 * parseFloat(nonRepeatingInput + '.' + repeatingPart));
+            const val2 = m > 0 ? Math.round(multiplier2 * parseFloat(nonRepeatingInput + '.' + repeatingPart)) : 0;
+            
+            steps.push(`<div class="bg-white bg-opacity-20 rounded-lg p-4">
+                <strong>Langkah ${m > 0 ? '4' : '3'}:</strong> Kurangkan persamaan:<br>
+                ${multiplier1}x - ${m > 0 ? multiplier2 + 'x' : 'x'} = ${val1} - ${m > 0 ? val2 : '0'}<br>
+                ${multiplier1 - (m > 0 ? multiplier2 : 1)}x = ${val1 - val2}
+            </div>`);
+
+            const numerator = val1 - val2;
+            const denominator = multiplier1 - (m > 0 ? multiplier2 : 1);
+
+            steps.push(`<div class="bg-white bg-opacity-20 rounded-lg p-4">
+                <strong>Langkah ${m > 0 ? '5' : '4'}:</strong> Selesaikan untuk x:<br>
+                x = ${numerator}/${denominator}
+            </div>`);
+
+            // Simplify fraction
+            const commonDivisor = gcd(Math.abs(numerator), Math.abs(denominator));
+            const simplifiedNum = numerator / commonDivisor;
+            const simplifiedDen = denominator / commonDivisor;
+
+            if (commonDivisor > 1) {
+                steps.push(`<div class="bg-white bg-opacity-20 rounded-lg p-4">
+                    <strong>Langkah ${m > 0 ? '6' : '5'}:</strong> Sederhanakan dengan membagi FPB = ${commonDivisor}:<br>
+                    x = ${simplifiedNum}/${simplifiedDen}
+                </div>`);
+            }
+
+            // Display steps
+            document.getElementById('steps').innerHTML = steps.join('');
+            document.getElementById('stepsSection').classList.remove('hidden');
+
+            // Display result
+            const resultHtml = `
+                <div class="text-3xl font-bold mb-4">
+                    ${originalDecimal} = <span class="text-yellow-300">${simplifiedNum}/${simplifiedDen}</span>
+                </div>
+                <div class="text-lg">
+                    <p>Pecahan dalam bentuk paling sederhana</p>
+                    <p class="mt-2">Verifikasi: ${simplifiedNum}/${simplifiedDen} = ${(simplifiedNum/simplifiedDen).toFixed(10)}...</p>
+                </div>
+            `;
+            
+            document.getElementById('finalResult').innerHTML = resultHtml;
+            document.getElementById('resultSection').classList.remove('hidden');
+
+            // Scroll to result
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97772d5606764109',t:'MTc1NjU4NzIwMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
